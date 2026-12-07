@@ -1,0 +1,8 @@
+:root{--blue:#0756cf;--brand-gold:#dda52c;--brand-gold-soft:#fff5dc}
+.platform-brand{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:100%;text-align:left}
+.platform-brand img{display:block;width:174px;height:auto;max-width:100%;object-fit:contain}
+.platform-brand>span{font-size:11px;font-weight:500;letter-spacing:.1px;color:#69758a;padding-left:12px}
+.sidebar a.brand{display:block;padding:0 0 22px;transform:none}
+.sidebar .platform-brand{border-bottom:2px solid var(--brand-gold);padding-bottom:14px}
+.auth-app .primary:hover:not(:disabled){background:#0647ab}
+.panel-loading .sidebar>.platform-brand{margin-bottom:12px}

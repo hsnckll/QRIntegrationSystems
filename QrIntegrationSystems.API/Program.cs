@@ -38,6 +38,12 @@ builder.Services.AddScoped<IQrCodeService, QrCodeService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<IEmailService, EmailService>(); // <-- E-posta Servisi Eklendi
+if (builder.Environment.IsProduction() && builder.Configuration.GetValue<bool>("QrKodumAnnouncement:Enabled"))
+{
+    builder.Services.AddScoped<QrKodumAnnouncement>();
+    builder.Services.AddHttpClient(nameof(QrKodumAnnouncementWorker), client => client.Timeout = TimeSpan.FromSeconds(10));
+    builder.Services.AddHostedService<QrKodumAnnouncementWorker>();
+}
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options => SecuritySetup.ConfigureJwt(options, builder.Configuration));

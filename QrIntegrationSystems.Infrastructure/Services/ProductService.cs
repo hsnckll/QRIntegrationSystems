@@ -81,6 +81,7 @@ namespace QrIntegrationSystems.Infrastructure.Services
                 Name = dto.Name.Trim(),
                 Description = dto.Description?.Trim(),
                 Price = dto.Price,
+                ImagePath = string.IsNullOrWhiteSpace(dto.ImagePath) ? null : dto.ImagePath,
                 SortOrder = dto.SortOrder,
                 IsActive = true,       // Yeni ürün varsayılan olarak aktif
                 IsDeleted = false,

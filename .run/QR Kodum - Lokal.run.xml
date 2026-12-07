@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="QR Kodum - Lokal" type="CompoundRunConfigurationType" factoryName="Compound Run Configuration">
+    <toRun name="QrIntegrationSystems.API: https" type="LaunchSettings" />
+    <toRun name="QrIntegrationSystems.Web" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>

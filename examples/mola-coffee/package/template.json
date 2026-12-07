@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "mola-coffee",
+  "name": "Mola Coffee",
+  "version": "1.0.1",
+  "entry": "index.html",
+  "menuContractVersion": 1
+}

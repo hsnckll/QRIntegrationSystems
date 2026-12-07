@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5fa">
+  <title>Mola Coffee · Menü</title>
+  <link rel="stylesheet" href="assets/menu.css">
+  <script defer src="assets/menu.js"></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="wordmark"><span class="mark" aria-hidden="true"></span><span id="brand">Mola Coffee</span></div>
+    <a href="#menu">Menü <span aria-hidden="true" class="arrow"></span></a>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">Kahve<br>molası.</h1>
+        <a href="#menu">Menüyü incele <span aria-hidden="true" class="arrow"></span></a>
+      </div>
+      <img id="cover" class="cover" src="assets/coffee.jpg" alt="Kobalt mavi zeminde latte fincanı" width="1200" height="800" fetchpriority="high">
+    </section>
+    <section id="menu" class="menu" aria-labelledby="menu-title" tabindex="-1">
+      <div class="menu-top">
+        <h2 id="menu-title">Menü</h2>
+        <form id="search-form" role="search" hidden>
+          <label for="search" class="sr-only">Menüde ara</label>
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Menüde ara…" autocomplete="off">
+        </form>
+      </div>
+      <nav id="categories" aria-label="Menü kategorileri" hidden></nav>
+      <p class="sr-only" id="announcement" role="status"></p>
+      <div id="results"><p class="message" role="status">Menü yükleniyor…</p></div>
+    </section>
+  </main>
+  <footer class="shell footer"><span id="footer-brand">Mola Coffee</span><span>OkutYe</span></footer>
+</body>
+</html>

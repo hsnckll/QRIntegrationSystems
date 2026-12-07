@@ -27,6 +27,8 @@ RUN dotnet publish QrIntegrationSystems.API/QrIntegrationSystems.API.csproj \
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
+ARG ENABLE_QR_KODUM_ANNOUNCEMENT=false
+ENV QrKodumAnnouncement__Enabled=${ENABLE_QR_KODUM_ANNOUNCEMENT}
 COPY --from=build /out ./
 EXPOSE 5000
 ENTRYPOINT ["dotnet", "QrIntegrationSystems.API.dll"]

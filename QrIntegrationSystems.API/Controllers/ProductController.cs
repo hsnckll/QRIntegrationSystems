@@ -53,6 +53,7 @@ namespace QrIntegrationSystems.API.Controllers
         public async Task<IActionResult> Create([FromBody] CreateProductDto dto)
         {
             int businessId = _scope.ResolveSelectedBusiness();
+            await _files.EnsureImageAccessAsync(dto.ImagePath, businessId, User.IsInRole("SuperAdmin"));
             var result = await _productService.CreateAsync(businessId, dto);
             return Ok(result);
         }

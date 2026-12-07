@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QrIntegrationSystems.Applic
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QrIntegrationSystems.Infrastructure", "QrIntegrationSystems.Infrastructure\QrIntegrationSystems.Infrastructure.csproj", "{333F7A4A-1389-4A4E-B1AA-59459BC26C2E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QrIntegrationSystems.Web", "QrIntegrationSystems.Web\QrIntegrationSystems.Web.csproj", "{24742C73-FDDE-422F-AE50-CB252C44F5EB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,6 +35,9 @@ Global
 		{333F7A4A-1389-4A4E-B1AA-59459BC26C2E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{333F7A4A-1389-4A4E-B1AA-59459BC26C2E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{333F7A4A-1389-4A4E-B1AA-59459BC26C2E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{24742C73-FDDE-422F-AE50-CB252C44F5EB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{24742C73-FDDE-422F-AE50-CB252C44F5EB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{24742C73-FDDE-422F-AE50-CB252C44F5EB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="src/**/*;docs/**/*;tests/**/*;*.html;*.md;*.json;*.yaml;*.js;.env.example;.gitignore" />
+  </ItemGroup>
+</Project>

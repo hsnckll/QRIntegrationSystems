@@ -29,9 +29,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: QrIntegrationSystems.Web/package-lock.json
       - name: Frontend tests
-        working-directory: frontend
+        working-directory: QrIntegrationSystems.Web
         run: |
           npm ci --include=dev
           npm test
@@ -47,6 +47,7 @@ jobs:
         with:
           context: .
           file: Dockerfile.backend
+          build-args: ENABLE_QR_KODUM_ANNOUNCEMENT=true
           platforms: linux/arm64
           push: true
           tags: ghcr.io/hsnckll/okutye-backend:${{ github.sha }}
