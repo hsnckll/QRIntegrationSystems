@@ -13,6 +13,7 @@ export default function BusinessList({ list, d, onOpen }) {
           <tr>
             <th>İşletme</th>
             <th>Şablon</th>
+            <th>Paketler</th>
             <th>Abonelik bitişi</th>
             <th>Durum</th>
             <th />
@@ -36,6 +37,33 @@ export default function BusinessList({ list, d, onOpen }) {
                 </td>
                 <td data-label="Şablon">
                   {d.templates.find((t) => t.id === b.template)?.name || "—"}
+                </td>
+                <td data-label="Paketler">
+                  {Array.isArray(b.packages) == true &&
+                  b.packages.filter((p) => p.effective == true).length > 0 ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                      {b.packages
+                        .filter((p) => p.effective == true)
+                        .map((p) => (
+                          <span
+                            key={p.packageId}
+                            style={{
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              padding: "2px 8px",
+                              borderRadius: "999px",
+                              background: "rgba(7, 86, 207, 0.1)",
+                              color: "#0756cf",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {p.name}
+                          </span>
+                        ))}
+                    </div>
+                  ) : (
+                    <span className="muted small">Standart</span>
+                  )}
                 </td>
                 <td data-label="Abonelik">
                   {s ? (

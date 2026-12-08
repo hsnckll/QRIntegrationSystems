@@ -1,12 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using QrIntegrationSystems.Application.DTOs.Business;
 using QrIntegrationSystems.Application.DTOs.QRCode;
 using QrIntegrationSystems.Application.DTOs.Subscription;
 using QrIntegrationSystems.Application.DTOs.Template;
+using QrIntegrationSystems.Application.Features;
 using QrIntegrationSystems.Application.Interfaces;
 using QrIntegrationSystems.Domain.Entities;
+using QrIntegrationSystems.Infrastructure.Configuration;
 using QrIntegrationSystems.Infrastructure.Data;
+using QrIntegrationSystems.Infrastructure.Features;
 
 namespace QrIntegrationSystems.Infrastructure.Services
 {
@@ -15,12 +19,18 @@ namespace QrIntegrationSystems.Infrastructure.Services
         private readonly AppDbContext _db;
         private readonly TemplatePackageStore _packages;
         private readonly AuthSessionStore _sessions;
+        private readonly PackageConfigProtector _configProtector;
 
-        public BusinessService(AppDbContext db, TemplatePackageStore packages, AuthSessionStore sessions)
+        public BusinessService(
+            AppDbContext db,
+            TemplatePackageStore packages,
+            AuthSessionStore sessions,
+            PackageConfigProtector? configProtector = null)
         {
             _db = db;
             _packages = packages;
             _sessions = sessions;
+            _configProtector = configProtector ?? new PackageConfigProtector(Options.Create(new JwtOptions()));
         }
 
         // ─────────────────────────────────────────
@@ -54,6 +64,8 @@ namespace QrIntegrationSystems.Infrastructure.Services
                 .Include(b => b.Template)
                 .Include(b => b.QRCodes)
                 .Include(b => b.Subscriptions)
+                .Include(b => b.BusinessPackages)
+                    .ThenInclude(bp => bp.Package)
                 .FirstOrDefaultAsync(b => b.Id == id && b.IsDeleted == false);
 
             if (business == null)
@@ -64,8 +76,13 @@ namespace QrIntegrationSystems.Infrastructure.Services
 
         public async Task<List<BusinessDetailDto>> GetAllDetailsAsync()
         {
-            var list = await _db.Businesses.AsNoTracking().Where(b => !b.IsDeleted)
-                .Include(b => b.Template).Include(b => b.QRCodes).Include(b => b.Subscriptions).AsSplitQuery()
+            var list = await _db.Businesses.AsNoTracking().Where(b => b.IsDeleted == false)
+                .Include(b => b.Template)
+                .Include(b => b.QRCodes)
+                .Include(b => b.Subscriptions)
+                .Include(b => b.BusinessPackages)
+                    .ThenInclude(bp => bp.Package)
+                .AsSplitQuery()
                 .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id).ToListAsync();
             return list.Select(MapToDetailDto).ToList();
         }
@@ -93,16 +110,60 @@ namespace QrIntegrationSystems.Infrastructure.Services
                 throw new ValidationException("Bu e-posta adresi zaten kayıtlı.");
 
             // Template kontrolü
-            bool templateExists = await _db.Templates
-                .AnyAsync(t => t.Id == dto.TemplateId);
-
-            if (dto.TemplateId.HasValue && templateExists == false)
-                throw new ValidationException("Seçilen şablon bulunamadı.");
             if (dto.TemplateId.HasValue)
             {
                 var selectedTemplate = await _db.Templates.FindAsync(dto.TemplateId.Value);
-                if (selectedTemplate == null || !_packages.IsAvailable(selectedTemplate.FolderName))
+                if (selectedTemplate == null)
+                    throw new ValidationException("Seçilen şablon bulunamadı.");
+                if (_packages.IsAvailable(selectedTemplate.FolderName) == false)
                     throw new ValidationException("Seçilen şablon bulunamadı veya paket dosyaları eksik.");
+            }
+
+            // Seçilen ek paketlerin ve dinamik ayarların ön doğrulaması (hatalı veri varsa işletme oluşturulmaz)
+            var requestedSelections = new List<BusinessPackageSelectionDto>();
+            if (dto.Packages != null && dto.Packages.Count > 0)
+            {
+                requestedSelections = dto.Packages.Where(p => p.PackageId > 0).ToList();
+            }
+            else if (dto.PackageIds != null && dto.PackageIds.Count > 0)
+            {
+                requestedSelections = dto.PackageIds
+                    .Where(pid => pid > 0)
+                    .Distinct()
+                    .Select(pid => new BusinessPackageSelectionDto { PackageId = pid })
+                    .ToList();
+            }
+
+            var duplicatePkgIds = requestedSelections
+                .GroupBy(x => x.PackageId)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+
+            if (duplicatePkgIds.Count > 0)
+                throw new ValidationException("Aynı paket bir işletmeye birden fazla kez seçilemez.");
+
+            var validatedPackageConfigs = new Dictionary<int, string?>();
+            if (requestedSelections.Count > 0)
+            {
+                var requestedIds = requestedSelections.Select(s => s.PackageId).ToList();
+                var catalog = await _db.Packages
+                    .AsNoTracking()
+                    .Where(p => requestedIds.Contains(p.Id) && p.IsActive == true)
+                    .ToListAsync();
+
+                if (catalog.Count != requestedIds.Count)
+                    throw new ValidationException("Seçilen ek paketlerden biri bulunamadı veya pasif durumda.");
+
+                var catalogById = catalog.ToDictionary(p => p.Id);
+                foreach (var sel in requestedSelections)
+                {
+                    validatedPackageConfigs[sel.PackageId] = PackageService.BuildValidatedConfigJson(
+                        catalogById[sel.PackageId],
+                        sel.Config,
+                        existingConfigJson: null,
+                        _configProtector);
+                }
             }
 
             var newBusiness = new Business
@@ -156,6 +217,23 @@ namespace QrIntegrationSystems.Infrastructure.Services
             };
 
             await _db.Subscriptions.AddAsync(initialSubscription);
+
+            if (validatedPackageConfigs.Count > 0)
+            {
+                var assignedAt = DateTime.UtcNow;
+                foreach (var kvp in validatedPackageConfigs)
+                {
+                    await _db.BusinessPackages.AddAsync(new BusinessPackage
+                    {
+                        BusinessId = newBusiness.Id,
+                        PackageId = kvp.Key,
+                        IsActive = true,
+                        AssignedAt = assignedAt,
+                        ConfigJson = kvp.Value
+                    });
+                }
+            }
+
             await _db.SaveChangesAsync();
 
             return await GetByIdAsync(newBusiness.Id);
@@ -185,16 +263,14 @@ namespace QrIntegrationSystems.Infrastructure.Services
                     throw new ValidationException("Yönetici e-postası işletme e-postası olarak kullanılamaz.");
             }
 
-            // Template kontrolü
-            bool templateExists = await _db.Templates
-                .AnyAsync(t => t.Id == dto.TemplateId);
-
-            if (dto.TemplateId.HasValue && templateExists == false)
-                throw new ValidationException("Seçilen şablon bulunamadı.");
-            if (dto.TemplateId.HasValue)
+            // Template kontrolü (yalnızca şablon gerçekten değiştirildiyse paket dosyaları kontrol edilir)
+            bool templateChanged = dto.TemplateId != business.TemplateId;
+            if (dto.TemplateId.HasValue && templateChanged == true)
             {
                 var selectedTemplate = await _db.Templates.FindAsync(dto.TemplateId.Value);
-                if (selectedTemplate == null || !_packages.IsAvailable(selectedTemplate.FolderName))
+                if (selectedTemplate == null)
+                    throw new ValidationException("Seçilen şablon bulunamadı.");
+                if (_packages.IsAvailable(selectedTemplate.FolderName) == false)
                     throw new ValidationException("Seçilen şablon bulunamadı veya paket dosyaları eksik.");
             }
 
@@ -328,6 +404,20 @@ namespace QrIntegrationSystems.Infrastructure.Services
                 .OrderByDescending(s => s.EndDate)
                 .FirstOrDefault();
 
+            DateTime? activeSubEnd = activeSub == null ? null : activeSub.EndDate;
+            var activePackages = b.BusinessPackages
+                .Where(bp => bp.IsActive == true)
+                .OrderBy(bp => bp.PackageId)
+                .Select(bp => PackageService.MapBusinessPackage(bp, activeSubEnd, _configProtector))
+                .ToList();
+
+            var activeFeatures = activePackages
+                .Where(p => p.IsEffective == true)
+                .SelectMany(p => p.Features)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             return new BusinessDetailDto
             {
                 Id = b.Id,
@@ -367,8 +457,10 @@ namespace QrIntegrationSystems.Infrastructure.Services
                     Note = activeSub.Note,
                     CreatedAt = activeSub.CreatedAt
                 },
-                LatestSubscription = b.Subscriptions.Where(s => !s.IsDeleted).OrderByDescending(s => s.EndDate)
-                    .Select(s => new SubscriptionResponseDto { Id = s.Id, StartDate = s.StartDate, EndDate = s.EndDate, AmountPaid = s.AmountPaid, PaymentMethod = s.PaymentMethod, Note = s.Note, CreatedAt = s.CreatedAt }).FirstOrDefault()
+                LatestSubscription = b.Subscriptions.Where(s => s.IsDeleted == false).OrderByDescending(s => s.EndDate)
+                    .Select(s => new SubscriptionResponseDto { Id = s.Id, StartDate = s.StartDate, EndDate = s.EndDate, AmountPaid = s.AmountPaid, PaymentMethod = s.PaymentMethod, Note = s.Note, CreatedAt = s.CreatedAt }).FirstOrDefault(),
+                Packages = activePackages,
+                ActiveFeatures = activeFeatures
             };
         }
     }

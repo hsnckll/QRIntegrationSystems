@@ -38,3 +38,10 @@ public sealed class AppOptions
     public string[] AllowedOrigins { get; set; } = ["http://localhost:5177", "http://127.0.0.1:5177"];
     public string[] TrustedProxies { get; set; } = [];
 }
+public sealed class GroqOptions
+{
+    public const string SectionName = "GroqSettings";
+    public string ApiKey { get; set; } = "";
+    public string Model { get; set; } = "openai/gpt-oss-20b";
+    public string BaseUrl { get; set; } = "https://api.groq.com/openai/v1/chat/completions";
+}

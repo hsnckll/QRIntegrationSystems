@@ -52,6 +52,8 @@ export async function loadCustomerData() {
       qrUrl: buildPublicMenuUrl(profile.slug, profile.activeQRCode ? profile.activeQRCode.targetUrl : ""),
       qrImage: profile.activeQRCode ? profile.activeQRCode.qrImagePath : "",
       qrTargetUrl: profile.activeQRCode?.targetUrl || "",
+      packages: Array.isArray(profile.packages) == true ? profile.packages : [],
+      activeFeatures: Array.isArray(profile.activeFeatures) == true ? profile.activeFeatures : [],
     },
     categories: categories.map((c) => ({
       id: c.id,

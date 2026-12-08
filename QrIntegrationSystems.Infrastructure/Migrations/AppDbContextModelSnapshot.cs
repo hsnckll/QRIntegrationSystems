@@ -18,7 +18,7 @@ namespace QrIntegrationSystems.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("public")
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "9.0.20")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -81,6 +81,40 @@ namespace QrIntegrationSystems.Infrastructure.Migrations
                     b.HasIndex("TemplateId");
 
                     b.ToTable("Businesses", "public");
+                });
+
+            modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.BusinessPackage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("BusinessId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ConfigJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("PackageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PackageId");
+
+                    b.HasIndex("BusinessId", "PackageId")
+                        .IsUnique();
+
+                    b.ToTable("BusinessPackages", "public");
                 });
 
             modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Category", b =>
@@ -229,6 +263,67 @@ namespace QrIntegrationSystems.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("OTPCodes", "public");
+                });
+
+            modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Package", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ConfigSchemaJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("Features")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Packages", "public");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "ai-chatbot",
+                            ConfigSchemaJson = "[{\"key\":\"groqApiKey\",\"label\":\"Groq API Anahtarı\",\"type\":\"secret\",\"required\":true,\"placeholder\":\"gsk_...\",\"helpText\":\"Bu işletmenin chatbot istekleri için kullanılacak Groq API anahtarı (veritabanında şifreli saklanır).\"},{\"key\":\"groqModel\",\"label\":\"Yapay Zeka Modeli\",\"type\":\"select\",\"required\":false,\"defaultValue\":\"openai/gpt-oss-20b\",\"helpText\":\"GPT-OSS 20B üretim için en ekonomik ve hızlı seçenektir.\",\"options\":[{\"value\":\"openai/gpt-oss-20b\",\"label\":\"GPT-OSS 20B (Önerilen · En Ekonomik)\"},{\"value\":\"openai/gpt-oss-120b\",\"label\":\"GPT-OSS 120B (Yüksek Kalite · Dengeli)\"},{\"value\":\"qwen/qwen3.8-27b\",\"label\":\"Qwen 3.8 27B (Preview · Yüksek Maliyet)\"}]}]",
+                            CreatedAt = new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Müşteri sorularına işletmenin güncel menü veritabanından fiyat ve içerik bazlı öneri sunan yapay zeka asistanı.",
+                            Features = "chatbot",
+                            IsActive = true,
+                            Name = "Yapay Zeka Menü Asistanı"
+                        });
                 });
 
             modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Product", b =>
@@ -467,6 +562,25 @@ namespace QrIntegrationSystems.Infrastructure.Migrations
                     b.Navigation("Template");
                 });
 
+            modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.BusinessPackage", b =>
+                {
+                    b.HasOne("QrIntegrationSystems.Domain.Entities.Business", "Business")
+                        .WithMany("BusinessPackages")
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QrIntegrationSystems.Domain.Entities.Package", "Package")
+                        .WithMany("BusinessPackages")
+                        .HasForeignKey("PackageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Business");
+
+                    b.Navigation("Package");
+                });
+
             modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Category", b =>
                 {
                     b.HasOne("QrIntegrationSystems.Domain.Entities.Business", "Business")
@@ -551,6 +665,8 @@ namespace QrIntegrationSystems.Infrastructure.Migrations
 
             modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Business", b =>
                 {
+                    b.Navigation("BusinessPackages");
+
                     b.Navigation("Categories");
 
                     b.Navigation("Logs");
@@ -567,6 +683,11 @@ namespace QrIntegrationSystems.Infrastructure.Migrations
             modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.Package", b =>
+                {
+                    b.Navigation("BusinessPackages");
                 });
 
             modelBuilder.Entity("QrIntegrationSystems.Domain.Entities.QRCode", b =>

@@ -79,6 +79,22 @@ export const templateApi = {
 export const dashboardApi = { summary: () => request("dashboard/summary"), bootstrap: () => request("dashboard/bootstrap") }
 export const menuApi = {
   get: (slug) => request(`menu/${encodeURIComponent(slug)}`, { auth: false }),
+  chat: (slug, body) =>
+    request(`menu/${encodeURIComponent(slug)}/chat`, {
+      method: "POST",
+      body,
+      auth: false,
+      timeoutMs: 30000,
+    }),
+}
+export const packageApi = {
+  list: () => request("package"),
+  byBusiness: (businessId) => request(`package/business/${id(businessId)}`),
+  syncBusiness: (businessId, packages) =>
+    request(`package/business/${id(businessId)}`, {
+      method: "PUT",
+      body: { packages },
+    }),
 }
 export const uploadApi = {
   image: (file, folder = "general", businessId = null) => {

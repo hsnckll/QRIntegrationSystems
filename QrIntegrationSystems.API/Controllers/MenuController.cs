@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using QrIntegrationSystems.Application.Features.Chatbot;
 using QrIntegrationSystems.Application.Interfaces;
 
 namespace QrIntegrationSystems.API.Controllers
@@ -9,10 +10,12 @@ namespace QrIntegrationSystems.API.Controllers
     public class MenuController : ControllerBase
     {
         private readonly IMenuService _menuService;
+        private readonly IChatbotService _chatbotService;
 
-        public MenuController(IMenuService menuService)
+        public MenuController(IMenuService menuService, IChatbotService chatbotService)
         {
             _menuService = menuService;
+            _chatbotService = chatbotService;
         }
 
         // ─────────────────────────────────────────
@@ -38,6 +41,35 @@ namespace QrIntegrationSystems.API.Controllers
 
             // Menü başarıyla bulundu (Arka planda QRScans tablosuna +1 okuma kaydedildi)
             return Ok(menu);
+        }
+
+        // ─────────────────────────────────────────
+        // YAPAY ZEKA MENÜ ASİSTANI (Yalnızca "chatbot" özelliğine sahip işletmeler)
+        // POST /api/menu/{slug}/chat
+        // ─────────────────────────────────────────
+        [HttpPost("{slug}/chat"), EnableRateLimiting("public-chat")]
+        public async Task<IActionResult> ChatWithMenu(
+            [FromRoute] string slug,
+            [FromBody] MenuChatRequestDto request,
+            CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(slug) == true)
+            {
+                return BadRequest(new { message = "Geçersiz menü bağlantısı." });
+            }
+
+            if (request == null || string.IsNullOrWhiteSpace(request.Message) == true)
+            {
+                return BadRequest(new { message = "Lütfen bir mesaj yazın." });
+            }
+
+            var response = await _chatbotService.ChatWithMenuAsync(slug, request, ct);
+            if (response == null)
+            {
+                return NotFound(new { message = "İşletme bulunamadı veya menü şu anda yayında değil." });
+            }
+
+            return Ok(response);
         }
 
         // ─────────────────────────────────────────

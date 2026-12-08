@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using QrIntegrationSystems.Application.Features;
 namespace QrIntegrationSystems.Application.DTOs.Business
 {
     // SuperAdmin yeni işletme oluştururken bu veriyi gönderir.
@@ -24,5 +25,10 @@ namespace QrIntegrationSystems.Application.DTOs.Business
         public decimal? SubscriptionAmountPaid { get; set; }
         public string? SubscriptionPaymentMethod { get; set; }
         public string? SubscriptionNote { get; set; }
+
+        // İşletme oluşturulurken seçilen ek paket/modül ID'leri (geriye dönük uyumluluk için)
+        public List<int>? PackageIds { get; set; }
+        // İşletme oluşturulurken seçilen ek paketler ve dinamik ayarları (örn. groqApiKey, groqModel)
+        public List<BusinessPackageSelectionDto>? Packages { get; set; }
     }
 }

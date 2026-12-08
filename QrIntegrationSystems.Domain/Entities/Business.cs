@@ -37,5 +37,7 @@ namespace QrIntegrationSystems.Domain.Entities
         public ICollection<Subscription> Subscriptions { get; set; } = new List<Subscription>();
         // İlişki: Bir işletmenin birden fazla log kaydı olabilir
         public ICollection<Log> Logs { get; set; } = new List<Log>();
+        // İlişki: Bir işletmenin birden fazla ek paketi/modülü olabilir
+        public ICollection<BusinessPackage> BusinessPackages { get; set; } = new List<BusinessPackage>();
     }
 }

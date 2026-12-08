@@ -2,10 +2,12 @@ import React, { useState, useEffect } from "react"
 import QRCode from "qrcode"
 import { Icon, Button, Badge, Field, Thumb } from "../../../shared/components"
 import { money, date, today, currentSub, days, photoData } from "../repository"
+import PackageConfigFields, { validatePackageConfigs } from "./PackageConfigFields"
 
 export default function BusinessForm({
   item,
   templates,
+  packages = [],
   businesses,
   onSave,
   inline,
@@ -29,6 +31,8 @@ export default function BusinessForm({
       subscriptionPrice: "2000",
       subscriptionMethod: "Havale",
       subscriptionNote: "İlk açılış paketi",
+      packageIds: [],
+      packageConfigs: {},
     },
   )
   const [error, setError] = useState("")
@@ -51,9 +55,32 @@ export default function BusinessForm({
             setError("İşletme ve yetkili adı gerekli.")
             return
           }
+          let payloadToSave = x
+          if (item == null && Array.isArray(packages) == true && packages.length > 0) {
+            const selectedIds = Array.isArray(x.packageIds) == true ? x.packageIds : []
+            const mapForCheck = {}
+            for (const pid of selectedIds) {
+              mapForCheck[pid] = {
+                checked: true,
+                config: x.packageConfigs?.[pid] || {},
+              }
+            }
+            const pkgErr = validatePackageConfigs(packages, mapForCheck)
+            if (Boolean(pkgErr) == true) {
+              setError(pkgErr)
+              return
+            }
+            payloadToSave = {
+              ...x,
+              packageSelections: selectedIds.map((pid) => ({
+                packageId: pid,
+                config: x.packageConfigs?.[pid] || {},
+              })),
+            }
+          }
           setError("")
           setSaving(true)
-          try { await onSave(x) } finally { setSaving(false) }
+          try { await onSave(payloadToSave) } finally { setSaving(false) }
         }}
       >
         <div className="form-body">
@@ -194,6 +221,122 @@ export default function BusinessForm({
                   />
                 </div>
               </div>
+
+              {Array.isArray(packages) == true && packages.length > 0 && (
+                <div
+                  style={{
+                    marginTop: "16px",
+                    marginBottom: "8px",
+                    borderTop: "1px solid var(--border-color, #e5e7eb)",
+                    paddingTop: "14px",
+                  }}
+                >
+                  <strong
+                    style={{
+                      display: "block",
+                      marginBottom: "4px",
+                      fontSize: "14px",
+                    }}
+                  >
+                    Ek Paketler / Modüller (İsteğe bağlı)
+                  </strong>
+                  <p className="muted small" style={{ marginBottom: "10px" }}>
+                    İşletmeye birden fazla özellik paketi tanımlayabilirsiniz. Seçtiğiniz pakete ait gerekli ayarlar hemen altında açılır; süresi ana abonelikle aynıdır.
+                  </p>
+                  <div style={{ display: "grid", gap: "8px" }}>
+                    {packages.map((pkg) => {
+                      const selectedIds = Array.isArray(x.packageIds) == true ? x.packageIds : []
+                      const checked = selectedIds.includes(pkg.id) == true
+                      const defaultCfg = {}
+                      for (const field of pkg.configSchema || []) {
+                        if (field.type !== "secret" && Boolean(field.defaultValue) == true) {
+                          defaultCfg[field.key] = field.defaultValue
+                        }
+                      }
+                      const currentCfg = { ...defaultCfg, ...(x.packageConfigs?.[pkg.id] || {}) }
+                      return (
+                        <div
+                          key={pkg.id}
+                          style={{
+                            padding: "10px 12px",
+                            borderRadius: "10px",
+                            border:
+                              checked == true
+                                ? "1.5px solid var(--brand, #0756cf)"
+                                : "1px solid var(--border-color, #e5e7eb)",
+                            background:
+                              checked == true ? "rgba(7, 86, 207, 0.05)" : "transparent",
+                          }}
+                        >
+                          <label
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: "10px",
+                              cursor: saving == true ? "not-allowed" : "pointer",
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              disabled={saving == true}
+                              checked={checked}
+                              onChange={() => {
+                                const nextIds =
+                                  checked == true
+                                    ? selectedIds.filter((pid) => pid !== pkg.id)
+                                    : [...selectedIds, pkg.id]
+                                setX((prev) => ({
+                                  ...prev,
+                                  packageIds: nextIds,
+                                  packageConfigs: {
+                                    ...(prev.packageConfigs || {}),
+                                    ...(checked == false && prev.packageConfigs?.[pkg.id] == null
+                                      ? { [pkg.id]: defaultCfg }
+                                      : {}),
+                                  },
+                                }))
+                              }}
+                              style={{
+                                width: "16px",
+                                height: "16px",
+                                marginTop: "2px",
+                                accentColor: "var(--brand, #0756cf)",
+                              }}
+                            />
+                            <div style={{ minWidth: 0 }}>
+                              <strong style={{ display: "block", fontSize: "13.5px" }}>
+                                {pkg.name}
+                              </strong>
+                              {Boolean(pkg.description) == true && (
+                                <small className="muted" style={{ display: "block", marginTop: "2px" }}>
+                                  {pkg.description}
+                                </small>
+                              )}
+                            </div>
+                          </label>
+                          {checked == true && (
+                            <PackageConfigFields
+                              pkg={pkg}
+                              values={currentCfg}
+                              disabled={saving == true}
+                              idPrefix="bf"
+                              onChange={(nextCfg) =>
+                                setX((prev) => ({
+                                  ...prev,
+                                  packageConfigs: {
+                                    ...(prev.packageConfigs || {}),
+                                    [pkg.id]: nextCfg,
+                                  },
+                                }))
+                              }
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
             </>
           )}
           {Boolean(error) == true && <p className="error">{error}</p>}

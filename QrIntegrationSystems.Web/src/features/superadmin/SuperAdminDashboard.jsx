@@ -25,6 +25,7 @@ import {
   replaceSubscription,
   createTemplate,
   deleteTemplate,
+  syncBusinessPackages,
   money,
   date,
   today,
@@ -55,6 +56,7 @@ import {
 
   TemplateCardPreview,
   TemplateForm,
+  PackageManager,
 } from "./views"
 const nav = [
   ["home", "Genel bakış", "chart"],
@@ -67,6 +69,7 @@ const nav = [
 const emptyData = {
   profile: { name: "Sistem Yöneticisi", email: "" },
   templates: [],
+  packages: [],
   businesses: [],
   subscriptions: [],
   qrs: [],
@@ -97,7 +100,7 @@ export default function SuperAdminDashboard() {
     [period, setPeriod] = useState(6),
     [templateLimit, setTemplateLimit] = useState(9),
     [modalSearch, setModalSearch] = useState("")
-  const [route, navigateRoute] = usePanelRoute({ pages: ["home", "businesses", "subscriptions", "qrs", "templates", "logs", "profile"], defaultPage: "home", tabs: ["info", "menu", "design", "subscription", "qr", "history"] })
+  const [route, navigateRoute] = usePanelRoute({ pages: ["home", "businesses", "subscriptions", "qrs", "templates", "logs", "profile"], defaultPage: "home", tabs: ["info", "menu", "design", "packages", "subscription", "qr", "history"] })
   const { page, business: detail, tab } = route
   useEffect(() => { setMobile(false); setSearch(""); setStatus("all") }, [page, detail])
 
@@ -280,6 +283,9 @@ export default function SuperAdminDashboard() {
           await replaceSubscription(old, item)
           setToast("Abonelik güncellendi.")
         }
+      } else if (collection === "packages") {
+        await syncBusinessPackages(business, item)
+        setToast("İşletme paketleri güncellendi.")
       }
       setModal(null)
       await refreshData()
@@ -748,6 +754,7 @@ export default function SuperAdminDashboard() {
                       ["info", "Bilgiler"],
                       ["menu", "Menü düzenleme"],
                       ["design", "Görseller & şablon"],
+                      ["packages", "Paketler"],
                       ["subscription", "Abonelik"],
                       ["qr", "QR kodları"],
                       ["history", "Geçmiş"],
@@ -803,6 +810,22 @@ export default function SuperAdminDashboard() {
                           x,
                           b.id,
                           "İşletme tasarımı güncellendi",
+                        )
+                      }
+                    />
+                  )}
+                  {tab === "packages" && (
+                    <PackageManager
+                      key={b.id}
+                      business={b}
+                      subscription={currentSub(d, b.id)}
+                      packages={d.packages || []}
+                      onSave={(selections) =>
+                        save(
+                          "packages",
+                          selections,
+                          b.id,
+                          "İşletme paketleri güncellendi",
                         )
                       }
                     />
@@ -1210,6 +1233,7 @@ export default function SuperAdminDashboard() {
         <Modal title="Yeni işletme" onClose={() => setModal(null)}>
           <BusinessForm
             templates={d.templates}
+            packages={d.packages || []}
             businesses={d.businesses}
             onSave={(x) => save("businesses", x, x.id, "İşletme oluşturuldu")}
           />

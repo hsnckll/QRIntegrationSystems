@@ -122,9 +122,13 @@ function MenuApp() {
     )
   }
 
+  const activeSlug =
+    new URLSearchParams(location.search).get("slug") || getSubdomainSlug()
+
   return (
     <MenuRenderer
       templateName={menu.templateName}
+      slug={activeSlug}
       menuData={menu}
       embedded={false}
       onReady={()=>{if(new URLSearchParams(location.search).has("previewTemplate") && parent!==window)parent.postMessage({type:"okutye:preview-ready"},location.origin)}}

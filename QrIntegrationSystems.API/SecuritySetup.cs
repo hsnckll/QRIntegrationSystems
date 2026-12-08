@@ -41,6 +41,7 @@ public static class SecuritySetup
             options.AddPolicy("uploads", context => RateLimitPartition.GetConcurrencyLimiter(context.User.FindFirst("BusinessId")?.Value ?? "admin", _ => new ConcurrencyLimiterOptions { PermitLimit = 2, QueueLimit = 0 }));
             options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 50, Window = TimeSpan.FromMinutes(5), QueueLimit = 0 }));
             options.AddPolicy("public-menu", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy("public-chat", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
     }
 }

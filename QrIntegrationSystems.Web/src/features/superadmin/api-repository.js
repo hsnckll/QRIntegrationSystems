@@ -15,6 +15,7 @@ import {
   businessApi,
   subscriptionApi,
   templateApi,
+  packageApi,
   dashboardApi,
   uploadApi,
 } from "../../services/api/endpoints"
@@ -27,6 +28,35 @@ import { readSession } from "../../shared/session"
 
 // "2026-10-04T12:30:00Z" → "2026-10-04"  (paneldeki tarih hesapları bu formatı bekliyor)
 const dayOnly = (value) => (value ? String(value).slice(0, 10) : "")
+
+function toPackage(p) {
+  return {
+    id: p.id,
+    code: p.code || "",
+    name: p.name || "",
+    description: p.description || "",
+    features: Array.isArray(p.features) == true ? p.features : [],
+    configSchema: Array.isArray(p.configSchema) == true ? p.configSchema : [],
+    active: p.isActive !== false,
+  }
+}
+
+function toBusinessPackage(bp) {
+  return {
+    id: bp.id,
+    packageId: bp.packageId,
+    code: bp.code || "",
+    name: bp.name || "",
+    description: bp.description || "",
+    features: Array.isArray(bp.features) == true ? bp.features : [],
+    active: bp.isActive == true,
+    effective: bp.isEffective == true,
+    assignedAt: dayOnly(bp.assignedAt),
+    subscriptionEndDate: dayOnly(bp.subscriptionEndDate),
+    config: bp.config && typeof bp.config === "object" ? bp.config : {},
+    secretHints: bp.secretHints && typeof bp.secretHints === "object" ? bp.secretHints : {},
+  }
+}
 
 function toBusiness(detail) {
   return {
@@ -43,6 +73,8 @@ function toBusiness(detail) {
     deleted: false, // Backend silinmiş işletmeleri listeye hiç göndermiyor
     template: detail.template ? detail.template.id : "",
     createdAt: dayOnly(detail.createdAt),
+    packages: Array.isArray(detail.packages) == true ? detail.packages.map(toBusinessPackage) : [],
+    activeFeatures: Array.isArray(detail.activeFeatures) == true ? detail.activeFeatures : [],
   }
 }
 
@@ -128,7 +160,7 @@ function toMonthlyRevenueSeries(monthlyStats) {
 export async function loadAdminData() {
   // Birbirinden bağımsız 3 isteği AYNI ANDA gönderiyoruz (Promise.all),
   // böylece sırayla beklemekten daha hızlı yüklenir.
-  const { businesses: details, templates, summary, logs, subscriptions } = await dashboardApi.bootstrap()
+  const { businesses: details, templates, packages = [], summary, logs, subscriptions } = await dashboardApi.bootstrap()
   const session = readSession()
 
   return {
@@ -137,6 +169,7 @@ export async function loadAdminData() {
       email: session == null ? "" : session.email || "",
     },
     templates: templates.map(toTemplate),
+    packages: packages.map(toPackage),
     businesses: details.map(toBusiness),
     subscriptions: subscriptions.map(s => toSubscription(s, s.businessId)),
     qrs: details.map(toQr).filter((q) => q != null),
@@ -187,6 +220,17 @@ export function createBusiness(x) {
 
   if (Boolean(x.subscriptionNote) == true) {
     payload.subscriptionNote = x.subscriptionNote
+  }
+
+  if (Array.isArray(x.packageSelections) == true && x.packageSelections.length > 0) {
+    payload.packages = x.packageSelections.map((sel) => ({
+      packageId: Number(sel.packageId),
+      config: cleanConfigMap(sel.config),
+    }))
+  } else if (Array.isArray(x.packageIds) == true && x.packageIds.length > 0) {
+    payload.packageIds = x.packageIds
+      .map((val) => Number(val))
+      .filter((num) => Number.isSafeInteger(num) == true && num > 0)
   }
 
   return businessApi.create(payload)
@@ -323,4 +367,26 @@ export async function createTemplate(selection) {
 
 export function deleteTemplate(templateId) {
   return templateApi.remove(templateId)
+}
+
+function cleanConfigMap(config) {
+  if (config == null || typeof config !== "object") {
+    return {}
+  }
+  const out = {}
+  for (const [key, val] of Object.entries(config)) {
+    const str = String(val ?? "").trim()
+    if (Boolean(str) == true) {
+      out[key] = str
+    }
+  }
+  return out
+}
+
+export function syncBusinessPackages(businessId, selections) {
+  const payload = (selections || []).map((item) => ({
+    packageId: Number(item.packageId),
+    config: cleanConfigMap(item.config),
+  }))
+  return packageApi.syncBusiness(Number(businessId), payload)
 }

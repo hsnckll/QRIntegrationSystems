@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react"
 import tablePhoto from "../../assets/branding/okut-ye-login-table.jpg"
 import PlatformBrand from "../../shared/PlatformBrand"
-import { completeLogin, readSession, landingFor } from "../../shared/session"
+import { completeLogin, readSession, landingFor, isAdminPath } from "../../shared/session"
 import Admin from "./pages/Admin"
 import Business from "./pages/Business"
 
-const isAdminRoute = () => location.hash === "#admin"
+const isAdminRoute = () => isAdminPath(location.pathname, location.hash)
 
 export default function Login() {
   const [isAdmin, setIsAdmin] = useState(isAdminRoute)
@@ -24,7 +24,11 @@ export default function Login() {
   useEffect(() => {
     const updateRoute = () => setIsAdmin(isAdminRoute())
     window.addEventListener("hashchange", updateRoute)
-    return () => window.removeEventListener("hashchange", updateRoute)
+    window.addEventListener("popstate", updateRoute)
+    return () => {
+      window.removeEventListener("hashchange", updateRoute)
+      window.removeEventListener("popstate", updateRoute)
+    }
   }, [])
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import { request } from "../services/api/http"
+import MenuAddons from "../features/menu-addons"
 
 export function publicMenu(data, menuData) {
   const source = menuData || {
@@ -50,6 +51,7 @@ export function publicMenu(data, menuData) {
 
 export default function MenuRenderer({
   templateName = "",
+  slug = "",
   data,
   menuData,
   embedded = false,
@@ -227,6 +229,21 @@ export default function MenuRenderer({
             inset: 0,
             visibility: connected == true ? "visible" : "hidden",
           }}
+        />
+      )}
+      {connected == true && Boolean(error) == false && (
+        <MenuAddons
+          features={
+            Array.isArray(menuData?.features) == true
+              ? menuData.features
+              : Array.isArray(data?.business?.activeFeatures) == true
+                ? data.business.activeFeatures
+                : []
+          }
+          slug={slug || data?.business?.slug || ""}
+          businessName={latest.current?.businessName || data?.business?.name || "Menü"}
+          categories={latest.current?.categories || []}
+          embedded={embedded}
         />
       )}
     </div>

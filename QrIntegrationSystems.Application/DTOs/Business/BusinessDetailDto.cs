@@ -1,6 +1,7 @@
 using QrIntegrationSystems.Application.DTOs.QRCode;
 using QrIntegrationSystems.Application.DTOs.Subscription;
 using QrIntegrationSystems.Application.DTOs.Template;
+using QrIntegrationSystems.Application.Features;
 
 namespace QrIntegrationSystems.Application.DTOs.Business
 {
@@ -26,5 +27,7 @@ namespace QrIntegrationSystems.Application.DTOs.Business
         public QRCodeResponseDto? ActiveQRCode { get; set; }
         public SubscriptionResponseDto? ActiveSubscription { get; set; }
         public SubscriptionResponseDto? LatestSubscription { get; set; }
+        public List<BusinessPackageDto> Packages { get; set; } = new();
+        public List<string> ActiveFeatures { get; set; } = new();
     }
 }

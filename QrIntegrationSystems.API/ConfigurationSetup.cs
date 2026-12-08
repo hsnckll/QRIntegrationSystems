@@ -22,6 +22,9 @@ public static class ConfigurationSetup
             .Validate(o => Uri.TryCreate(o.MenuBaseUrl.Replace("{slug}", "example"), UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https"), "AppSettings:MenuBaseUrl geçerli bir HTTP(S) adresi olmalı.")
             .Validate(o => o.AllowedOrigins.Length > 0 && o.AllowedOrigins.All(x => Uri.TryCreate(x, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") && u.AbsolutePath == "/" && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment)), "AppSettings:AllowedOrigins geçerli origin adresleri içermeli.")
             .Validate(o => o.TrustedProxies.All(x => System.Net.IPAddress.TryParse(x, out _)), "AppSettings:TrustedProxies geçerli IP adresleri içermeli.").ValidateOnStart();
+        services.AddOptions<GroqOptions>().Bind(config.GetSection(GroqOptions.SectionName))
+            .Validate(o => Uri.TryCreate(o.BaseUrl, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http"), "GroqSettings:BaseUrl geçerli bir HTTP(S) adresi olmalı.")
+            .ValidateOnStart();
         return services;
     }
 }

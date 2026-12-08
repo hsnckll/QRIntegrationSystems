@@ -17,11 +17,10 @@ namespace QrIntegrationSystems.Infrastructure.Data
             ChangeTracker.DetectChanges();
             var changes = ChangeTracker.Entries()
                 .Where(e => AuditActor != null &&
-                    (e.Entity is Business or Category or Product or Subscription or QRCode) &&
+                    (e.Entity is Business or Category or Product or Subscription or QRCode or BusinessPackage) &&
                     (e.State == EntityState.Added || e.State == EntityState.Modified || e.State == EntityState.Deleted))
                 .Select(e => new { Entry = e, State = e.State,
-                    Old = e.State == EntityState.Added ? null : System.Text.Json.JsonSerializer.Serialize(
-                        e.OriginalValues.Properties.ToDictionary(p => p.Name, p => e.OriginalValues[p])) })
+                    Old = e.State == EntityState.Added ? null : SerializeAuditValues(e.OriginalValues) })
                 .ToList();
             if (changes.Count == 0) return await base.SaveChangesAsync(cancellationToken);
             var ownsTransaction = Database.IsRelational() && Database.CurrentTransaction == null;
@@ -33,19 +32,37 @@ namespace QrIntegrationSystems.Infrastructure.Data
                 var entityId = (int)entry.Property("Id").CurrentValue!;
                 var businessId = entry.Entity is Business ? entityId : (int)entry.Property("BusinessId").CurrentValue!;
                 var label = entry.Entity switch { Business => "İşletme", Category => "Kategori",
-                    Product => "Ürün", Subscription => "Abonelik", _ => "QR kodu" };
+                    Product => "Ürün", Subscription => "Abonelik", BusinessPackage => "İşletme paketi", _ => "QR kodu" };
                 var deleted = change.State == EntityState.Deleted ||
                     (entry.Metadata.FindProperty("IsDeleted") != null && (bool)entry.Property("IsDeleted").CurrentValue!);
                 Logs.Add(new Log { BusinessId = businessId, EntityId = entityId,
                     EntityType = entry.Metadata.ClrType.Name, ActorType = AuditActor!,
                     Action = label + (deleted ? " silindi" : change.State == EntityState.Added ? " oluşturuldu" : " güncellendi"),
                     OldValues = change.Old, NewValues = change.State == EntityState.Deleted ? null :
-                        System.Text.Json.JsonSerializer.Serialize(entry.CurrentValues.Properties.ToDictionary(p => p.Name, p => entry.CurrentValues[p])),
+                        SerializeAuditValues(entry.CurrentValues),
                     CreatedAt = DateTime.UtcNow });
             }
             await base.SaveChangesAsync(cancellationToken);
             if (transaction != null) await transaction.CommitAsync(cancellationToken);
             return result;
+        }
+
+        private static string SerializeAuditValues(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyValues values)
+        {
+            var dict = new Dictionary<string, object?>();
+            foreach (var prop in values.Properties)
+            {
+                var raw = values[prop];
+                if (prop.Name == nameof(BusinessPackage.ConfigJson) && raw != null && string.IsNullOrWhiteSpace(raw.ToString()) == false)
+                {
+                    dict[prop.Name] = "[GİZLİ YAPILANDIRMA]";
+                }
+                else
+                {
+                    dict[prop.Name] = raw;
+                }
+            }
+            return System.Text.Json.JsonSerializer.Serialize(dict);
         }
 
         // Tablolarımız
@@ -60,6 +77,8 @@ namespace QrIntegrationSystems.Infrastructure.Data
         public DbSet<QRScan> QRScans { get; set; }
         public DbSet<Log> Logs { get; set; }
         public DbSet<LoginAttempt> LoginAttempts { get; set; }
+        public DbSet<Package> Packages { get; set; }
+        public DbSet<BusinessPackage> BusinessPackages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -136,6 +155,48 @@ namespace QrIntegrationSystems.Infrastructure.Data
                 .WithMany(b => b.Logs)
                 .HasForeignKey(l => l.BusinessId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Package (Paket / Modül Kataloğu)
+            const string chatbotConfigSchema = """[{"key":"groqApiKey","label":"Groq API Anahtarı","type":"secret","required":true,"placeholder":"gsk_...","helpText":"Bu işletmenin chatbot istekleri için kullanılacak Groq API anahtarı (veritabanında şifreli saklanır)."},{"key":"groqModel","label":"Yapay Zeka Modeli","type":"select","required":false,"defaultValue":"openai/gpt-oss-20b","helpText":"GPT-OSS 20B üretim için en ekonomik ve hızlı seçenektir.","options":[{"value":"openai/gpt-oss-20b","label":"GPT-OSS 20B (Önerilen · En Ekonomik)"},{"value":"openai/gpt-oss-120b","label":"GPT-OSS 120B (Yüksek Kalite · Dengeli)"},{"value":"qwen/qwen3.8-27b","label":"Qwen 3.8 27B (Preview · Yüksek Maliyet)"}]}]""";
+
+            modelBuilder.Entity<Package>(entity =>
+            {
+                entity.Property(p => p.Code).HasMaxLength(64).IsRequired();
+                entity.Property(p => p.Name).HasMaxLength(120).IsRequired();
+                entity.Property(p => p.Description).HasMaxLength(400);
+                entity.Property(p => p.Features).HasMaxLength(500).IsRequired();
+                entity.Property(p => p.ConfigSchemaJson).HasMaxLength(4000);
+                entity.HasIndex(p => p.Code).IsUnique();
+
+                entity.HasData(new Package
+                {
+                    Id = 1,
+                    Code = "ai-chatbot",
+                    Name = "Yapay Zeka Menü Asistanı",
+                    Description = "Müşteri sorularına işletmenin güncel menü veritabanından fiyat ve içerik bazlı öneri sunan yapay zeka asistanı.",
+                    Features = "chatbot",
+                    ConfigSchemaJson = chatbotConfigSchema,
+                    IsActive = true,
+                    CreatedAt = new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc)
+                });
+            });
+
+            // BusinessPackage (İşletme <-> Paket çoka-çok bağlantı tablosu)
+            modelBuilder.Entity<BusinessPackage>(entity =>
+            {
+                entity.Property(bp => bp.ConfigJson).HasMaxLength(8000);
+                entity.HasIndex(bp => new { bp.BusinessId, bp.PackageId }).IsUnique();
+
+                entity.HasOne(bp => bp.Business)
+                    .WithMany(b => b.BusinessPackages)
+                    .HasForeignKey(bp => bp.BusinessId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(bp => bp.Package)
+                    .WithMany(p => p.BusinessPackages)
+                    .HasForeignKey(bp => bp.PackageId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
         }
     }
 }

@@ -1,9 +1,21 @@
 export const SESSION_KEY = "qr-platform-session-v1"
 export const routes = {
   login: "/index.html",
+  adminLogin: "/yonetim/giris",
   business: "/customer.html",
-  admin: "/superadmin.html",
+  admin: "/yonetim",
   menu: "/menu.html",
+}
+export function isAdminPath(pathname = "", hash = "") {
+  const cleanPath = String(pathname || "").replace(/\/+$/, "").toLowerCase()
+  return (
+    cleanPath === "/yonetim" ||
+    cleanPath === "/yonetim/giris" ||
+    cleanPath === "/admin" ||
+    cleanPath === "/admin/giris" ||
+    cleanPath === "/superadmin.html" ||
+    hash === "#admin"
+  )
 }
 export function readSession() {
   try {
@@ -41,7 +53,7 @@ export async function logout() {
   } catch {} finally { location.replace(loginFor(session?.role)) }
 }
 export function loginFor(role) {
-  return role === "SuperAdmin" ? `${routes.login}#admin` : routes.login
+  return role === "SuperAdmin" ? routes.adminLogin : routes.login
 }
 export function landingFor(role) {
   return role === "SuperAdmin" ? routes.admin : routes.business

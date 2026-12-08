@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using QrIntegrationSystems.Application.DTOs.Menu;
+using QrIntegrationSystems.Application.Features;
 using QrIntegrationSystems.Application.Interfaces;
 using QrIntegrationSystems.Domain.Entities;
 using QrIntegrationSystems.Infrastructure.Data;
@@ -10,11 +11,13 @@ namespace QrIntegrationSystems.Infrastructure.Services
     {
         private readonly AppDbContext _db;
         private readonly TemplatePackageStore _packages;
+        private readonly IFeatureGateService _featureGate;
 
-        public MenuService(AppDbContext db, TemplatePackageStore packages)
+        public MenuService(AppDbContext db, TemplatePackageStore packages, IFeatureGateService featureGate)
         {
             _db = db;
             _packages = packages;
+            _featureGate = featureGate;
         }
 
         public async Task<PublicMenuDto?> GetMenuBySlugAsync(string slug)
@@ -93,6 +96,8 @@ namespace QrIntegrationSystems.Infrastructure.Services
                 ? _packages.EntryUrl(business.Template.FolderName)
                 : null;
 
+            var features = await _featureGate.GetActiveFeaturesAsync(business.Id);
+
             return new PublicMenuDto
             {
                 BusinessName = business.Name,
@@ -101,7 +106,8 @@ namespace QrIntegrationSystems.Infrastructure.Services
                 // Frontend bu TemplateName değerine bakarak (Örn: "template-modern") hangi tasarımı çizeceğini anlar
                 TemplateName = (business.Template != null && entryUrl != null) ? business.Template.FolderName : "",
                 TemplateEntryUrl = entryUrl,
-                Categories = categories
+                Categories = categories,
+                Features = features
             };
         }
 

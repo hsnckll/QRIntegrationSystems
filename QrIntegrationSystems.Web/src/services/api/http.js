@@ -1,4 +1,4 @@
-import { readSession, clearSession, loginFor, routes } from "../../shared/session.js"
+import { readSession, clearSession, loginFor, isAdminPath } from "../../shared/session.js"
 export class ApiError extends Error {
   constructor(message, status, details) {
     super(message)
@@ -67,7 +67,7 @@ export const request = createApiClient({
   baseUrl: import.meta.env?.VITE_API_BASE_URL || "/api",
   getToken: () => readSession()?.token,
   onUnauthorized: () => {
-    const role = location.pathname === routes.admin ? "SuperAdmin" : readSession()?.role
+    const role = isAdminPath(location.pathname, location.hash) == true ? "SuperAdmin" : readSession()?.role
     clearSession()
     location.replace(loginFor(role))
   },

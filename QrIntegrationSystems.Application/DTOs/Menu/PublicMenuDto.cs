@@ -13,5 +13,8 @@ namespace QrIntegrationSystems.Application.DTOs.Menu
         public string? TemplateEntryUrl { get; set; }
 
         public List<MenuCategoryDto> Categories { get; set; } = new();
+
+        // İşletmenin aktif paketlerinden gelen yetkili modül/özellik kodları (örn: ["chatbot"])
+        public List<string> Features { get; set; } = new();
     }
 }
