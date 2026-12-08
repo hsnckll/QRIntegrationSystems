@@ -1,14 +1,17 @@
-import React, { useState } from "react"
+import React, { useRef, useState } from "react"
 import QRCode from "qrcode"
 import { Icon, Button, Badge, Field, Thumb } from "../../../shared/components"
 import { money, date, today, currentSub, days, photoData } from "../repository"
 
 import Search from "./Search"
 import Empty from "./Empty"
+import MenuImport from "./MenuImport"
 import "./menu-editor.css"
-export default function MenuEditor({ d, b, setModal, save, move }) {
+export default function MenuEditor({ d, b, setModal, save, move, onImport }) {
   const [category, setCategory] = useState("all"),
     [query, setQuery] = useState("")
+  const [importOpen, setImportOpen] = useState(false)
+  const importButton = useRef(null)
   const categories = d.categories.filter((c) => c.business === b.id),
     products = d.products.filter(
       (p) =>
@@ -16,6 +19,21 @@ export default function MenuEditor({ d, b, setModal, save, move }) {
         (category === "all" || p.category === category) &&
         p.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")),
     )
+  if (importOpen) return <MenuImport
+    business={b}
+    categories={categories}
+    products={d.products.filter((p) => p.business === b.id)}
+    onClose={() => {
+      setImportOpen(false)
+      requestAnimationFrame(() => importButton.current?.focus())
+    }}
+    onImport={(result) => {
+      setImportOpen(false)
+      setCategory("all")
+      setQuery("")
+      onImport(result)
+    }}
+  />
   return (
     <div className="admin-editor">
       <section className="surface category-manager" aria-label="Kategori yönetimi">
@@ -98,16 +116,19 @@ export default function MenuEditor({ d, b, setModal, save, move }) {
           <h2>
             Ürünler <span className="muted">({products.length})</span>
           </h2>
-          <Button
-            kind="primary"
-            icon="plus"
-            disabled={!categories.length}
-            onClick={() =>
-              setModal({ type: "product", business: b.id, category })
-            }
-          >
-            Ürün ekle
-          </Button>
+          <div className="menu-editor-actions">
+            <button ref={importButton} type="button" className="button" onClick={() => setImportOpen(true)}>
+              <Icon name="upload" size={18} /> Fotoğraftan menü aktar
+            </button>
+            <Button
+              kind="primary"
+              icon="plus"
+              disabled={!categories.length}
+              onClick={() => setModal({ type: "product", business: b.id, category })}
+            >
+              Ürün ekle
+            </Button>
+          </div>
         </div>
         <div className="list-toolbar">
           <Search value={query} onChange={setQuery} placeholder="Ürün ara…" />

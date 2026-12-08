@@ -45,6 +45,16 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
 builder.Services.AddScoped<IQrCodeService, QrCodeService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IFileService, FileService>();
+builder.Services.AddHttpClient<MenuImportAi>(client =>
+{
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
+    client.Timeout = TimeSpan.FromMinutes(3);
+});
+builder.Services.AddHttpClient<MenuImportResearch>(client =>
+{
+    client.BaseAddress = new Uri("https://api.tavily.com/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
 builder.Services.AddScoped<IEmailService, EmailService>(); // <-- E-posta Servisi Eklendi
 if (builder.Environment.IsProduction() && builder.Configuration.GetValue<bool>("QrKodumAnnouncement:Enabled"))
 {

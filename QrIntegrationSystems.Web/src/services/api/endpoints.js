@@ -117,6 +117,12 @@ export function adminMenuApi(name, businessId) {
       { method: 'PATCH', body: { imagePath } }),
   }
 }
+
+export function menuImportApi(businessId, action, body, signal) {
+  return request(`menu-import/${action}?businessId=${id(businessId)}`, {
+    method: "POST", body, signal, timeoutMs: action === "commit" ? 30000 : 190000,
+  })
+}
 export const logApi = {
   list: (businessId) => request(businessId == null ? 'log' : `log?businessId=${id(businessId)}`),
 }

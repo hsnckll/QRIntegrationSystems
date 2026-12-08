@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import {
   adminMenuApi,
+  menuImportApi,
   logApi,
   businessApi,
   subscriptionApi,
@@ -263,6 +264,20 @@ async function uploadDataUrl(dataUrl, folder, businessId) {
   const file = new File([blob], folder + ".webp", { type: blob.type })
   const res = await uploadApi.image(file, folder, businessId)
   return res.url // Örn: "/uploads/logos/abc123.webp"
+}
+
+export function readMenuPhotos(businessId, pages, signal) {
+  const form = new FormData()
+  for (const page of pages) form.append("pages", page)
+  return menuImportApi(businessId, "extract", form, signal)
+}
+
+export function researchMenuProducts(businessId, rows, signal) {
+  return menuImportApi(businessId, "research", rows, signal)
+}
+
+export function commitMenuImport(businessId, rows, signal) {
+  return menuImportApi(businessId, "commit", rows, signal)
 }
 
 export async function saveDesign(oldBusiness, next) {

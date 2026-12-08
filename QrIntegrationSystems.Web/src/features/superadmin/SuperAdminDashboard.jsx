@@ -797,6 +797,10 @@ export default function SuperAdminDashboard() {
                       setModal={setModal}
                       save={save}
                       move={move}
+                      onImport={(result) => {
+                        setToast(`${result.added} ürün ve ${result.addedCategories} kategori eklendi. ${result.skipped ? `${result.skipped} tekrar atlandı.` : ""}`.trim())
+                        refreshData()
+                      }}
                     />
                   )}
                   {tab === "design" && (
